@@ -1,7 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import API from "../api";
 import ReactMarkdown from "react-markdown";
 
 function AIAssistant() {
@@ -92,8 +91,7 @@ What would you like help with?`,
     },
   ]);
 
-  const [loading, setLoading] =
-    useState(false);
+  const [loading, setLoading] = useState(false);
 
   const suggestions = [
     "What should I learn next?",
@@ -114,9 +112,7 @@ What would you like help with?`,
     });
   }, [messages, loading]);
 
-  const sendMessage = async (
-    customMessage = ""
-  ) => {
+  const sendMessage = async (customMessage = "") => {
     const messageText = (
       customMessage || input
     ).trim();
@@ -137,9 +133,16 @@ What would you like help with?`,
     setLoading(true);
 
     try {
-      const response = await API.post(
-        "/api/ai/chat",
-        {
+      // Send AI request to Vercel serverless function
+      const response = await fetch("/api/ai-chat", {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+
+        body: JSON.stringify({
           message: messageText,
 
           context: {
@@ -151,16 +154,26 @@ What would you like help with?`,
             selectedSkills,
             missingSkills,
           },
-        },
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        }
-      );
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        const requestError = new Error(
+          data?.message || "AI request failed"
+        );
+
+        requestError.response = {
+          status: response.status,
+          data,
+        };
+
+        throw requestError;
+      }
 
       const aiReply =
-        response.data?.reply ||
+        data?.reply ||
         "I could not generate guidance right now.";
 
       setMessages((previousMessages) => [
@@ -170,6 +183,7 @@ What would you like help with?`,
           text: aiReply,
         },
       ]);
+
     } catch (error) {
       console.error(
         "AI Assistant Error:",
@@ -188,11 +202,10 @@ What would you like help with?`,
         },
       ]);
 
-      if (
-        error.response?.status === 401
-      ) {
+      if (error.response?.status === 401) {
         localStorage.removeItem("token");
       }
+
     } finally {
       setLoading(false);
     }
@@ -327,7 +340,6 @@ What would you like help with?`,
 
         </aside>
 
-
         {/* CHAT AREA */}
         <main className="ai-chat-panel">
 
@@ -356,7 +368,6 @@ What would you like help with?`,
             </div>
 
           </header>
-
 
           {/* MESSAGES */}
           <div className="ai-messages">
@@ -409,7 +420,6 @@ What would you like help with?`,
               )
             )}
 
-
             {/* TYPING INDICATOR */}
             {loading && (
 
@@ -444,7 +454,6 @@ What would you like help with?`,
 
           </div>
 
-
           {/* BOTTOM AREA */}
           <div className="ai-bottom">
 
@@ -455,9 +464,7 @@ What would you like help with?`,
                   <button
                     key={suggestion}
                     onClick={() =>
-                      sendMessage(
-                        suggestion
-                      )
+                      sendMessage(suggestion)
                     }
                     disabled={loading}
                   >
@@ -468,24 +475,18 @@ What would you like help with?`,
 
             </div>
 
-
             <div className="ai-composer">
 
               <textarea
                 value={input}
                 onChange={(event) =>
-                  setInput(
-                    event.target.value
-                  )
+                  setInput(event.target.value)
                 }
-                onKeyDown={
-                  handleKeyDown
-                }
+                onKeyDown={handleKeyDown}
                 placeholder="Ask CareerLens AI anything about your career..."
                 rows="1"
                 disabled={loading}
               />
-
 
               <button
                 className="ai-send-btn"
@@ -505,7 +506,6 @@ What would you like help with?`,
               </button>
 
             </div>
-
 
             <p className="ai-disclaimer">
               AI guidance is personalized
