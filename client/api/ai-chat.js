@@ -1,5 +1,5 @@
 
-const { createHmac, timingSafeEqual } = require("crypto");
+import { createHmac, timingSafeEqual } from "node:crypto";
 
 function verifyToken(token) {
   try {
@@ -18,6 +18,7 @@ function verifyToken(token) {
 
     if (decodedHeader.alg !== "HS256") return false;
     if (!decodedPayload.userId) return false;
+
     if (decodedPayload.exp && Date.now() >= decodedPayload.exp * 1000) {
       return false;
     }
